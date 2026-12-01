@@ -255,17 +255,26 @@
   #getApp h1 { font: 600 22px/1.2 var(--display); margin: 0 0 10px; }
   #getApp p { margin: 0 0 18px; }
   #getApp .acts { display: flex; justify-content: center; align-items: center; gap: 12px; flex-wrap: wrap; }
-  /* The way from a link's page into the app. It is the one button here that carries words: somebody
-     who has never seen Webwalk has no reason to hover over an icon to find out what it does. */
-  .named {
-    appearance: none; display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 18px 0 14px; border-radius: 999px;
-    border: 1px solid var(--lime); background: rgba(0, 0, 0, .4); color: var(--lime); font: 600 15px/1 var(--display); cursor: pointer;
-    transition: box-shadow .15s, background .15s;
-  }
-  .named:hover, .named:focus-visible { background: rgba(200, 255, 46, .12); box-shadow: 0 0 18px rgba(200, 255, 46, .35); outline: none; }
-  .named[hidden] { display: none; }
-  .named span { display: inline-flex; }
-  .named svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  /* All the videos of a link at a glance: a sheet over the player, with a tile for each. */
+  #grid { position: fixed; inset: 0; z-index: 55; background: var(--ink); overflow: auto; overscroll-behavior: contain; padding: 0 16px 28px; }
+  #grid[hidden] { display: none; }
+  #grid .head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 12px; padding: 14px 0 12px; background: var(--ink); max-width: 1180px; margin: 0 auto; }
+  #grid h1 { flex: 1; min-width: 0; margin: 0; font: 600 20px/1.2 var(--display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #gridItems { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px 12px; max-width: 1180px; margin: 0 auto; }
+  .gtile { appearance: none; display: flex; flex-direction: column; gap: 7px; min-width: 0; padding: 0; border: 0; background: none; color: var(--text); text-align: left; cursor: pointer; border-radius: 12px; }
+  .gtile:focus-visible { outline: 2px solid var(--lime); outline-offset: 3px; }
+  .gtile .pic { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; background: var(--card); outline: 1px solid var(--line2); outline-offset: -1px; }
+  .gtile .pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .gtile .pic svg { width: 32px; height: 32px; opacity: .55; fill: none; stroke: var(--lime); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .gtile .pic svg .solid { fill: var(--lime); stroke: none; }
+  .gtile .num { position: absolute; left: 6px; top: 6px; min-width: 22px; padding: 2px 6px; border-radius: 999px; background: rgba(0, 0, 0, .78); font: 600 11px/1.3 var(--font); text-align: center; font-variant-numeric: tabular-nums; }
+  .gtile .name { padding: 0 2px; font-size: 13px; line-height: 1.3; color: var(--soft); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+  .gtile .name:empty { display: none; }
+  .gtile:hover .pic { outline-color: var(--lime); }
+  .gtile.now .pic { outline: 2px solid var(--lime); outline-offset: 0; box-shadow: 0 0 20px var(--glow-faint); }
+  .gtile.now .num { background: var(--lime); color: #000; }
+  .gtile.now .name { color: var(--text); }
+  /* The ways from a link's page to the app carry words (the "named" button in ui.css). */
   #start .named { margin: 2px 0 16px; }
   /* On the player the same way in is the first button of the column, in the app's colour. */
   .ib.app { border-color: var(--lime); color: var(--lime); }
@@ -383,8 +392,19 @@
     <p class="dim">Swipe or scroll up and down for the next video; J and K do the same. Click to pause, double-click for full screen.</p>
     <p class="dim" id="startMode" hidden></p>
     <button class="named" id="startApp" type="button" hidden><span data-icon="webwalk"></span>Open in Webwalk</button>
+    <!-- On the public page: who is showing these videos, since the players on it are other companies'. -->
+    <p class="dim" id="startWho" hidden>Shared from Webwalk, an independent app. The videos play in YouTube's and TikTok's own players.</p>
     <p id="startWarn"></p>
   </div>
+</div>
+
+<!-- A link's videos at a glance. (In the app the window around this page shows a feed's videos itself.) -->
+<div id="grid" hidden>
+  <div class="head">
+    <h1 id="gridTitle"></h1>
+    <button class="ib" id="gridClose" data-icon="close" aria-label="Back to the video" data-tip="Back to the video" data-key="Esc" data-tip-side="left"></button>
+  </div>
+  <div id="gridItems"></div>
 </div>
 
 <!-- Shown over a feed that came in a link: at its end, and when the app could not be opened. -->
@@ -393,7 +413,7 @@
     <h1 id="getAppTitle"></h1>
     <p class="dim" id="getAppText"></p>
     <div class="acts">
-      <button class="ib go" id="getAppGet" data-icon="external" aria-label="Get Webwalk" data-tip="Get Webwalk" data-tip-side="top" hidden></button>
+      <button class="named go" id="getAppGet" type="button"><span data-icon="external"></span>Get Webwalk</button>
       <button class="named" id="getAppOpen" type="button"><span data-icon="webwalk"></span>Open in Webwalk</button>
       <button class="ib" id="getAppCopy" data-icon="link" aria-label="Copy this feed's link" data-tip="Copy this feed's link, to paste into a new chat in Webwalk" data-tip-side="top"></button>
       <button class="ib" id="getAppClose" data-icon="close" aria-label="Back to the videos" data-tip="Back to the videos" data-key="Esc" data-tip-side="top"></button>
@@ -437,6 +457,7 @@
 </section>
 
 <script src="ui.js"></script>
+<script src="count.js"></script>
 <script>
 (() => {
   'use strict';
@@ -606,8 +627,11 @@
     } catch { return null; }
   }
   const SHARED = CHAT ? null : readShared(location.hash);
-  // Where Webwalk itself can be had. Empty while there is no public place for it; the page then says so.
-  const GET_APP = '';
+  // Where Webwalk itself can be had: the page beside this one. It is told that the visitor comes from
+  // a feed's link, and nothing about which feed.
+  const GET_APP = new URL('get.html?from=link', location.href.replace(/[?#].*$/, '')).href;
+  // What happens on a link's page is counted by name (count.js says what that does and does not send).
+  const count = (name, how) => { if (SHARED && window.COUNT) window.COUNT.count(name, how); };
   const chatMeta = new Map();   // video -> { title, why, liked } as the server knows it
   const chatFeed = async () => (await fetch(`/api/chats/${CHAT}/feed`, { cache: 'no-store' })).json();
   function signal(kind, vid) {
@@ -1805,7 +1829,7 @@
     if (!started) return false;
     // A link holds a fixed number of videos. Going on from the last one says so, once; after that the
     // feed goes round again like any other.
-    if (SHARED && dy > 0 && !dx && !endSeen && mod(index) === rows.length - 1) { endSeen = true; showGetApp('end'); return false; }
+    if (SHARED && dy > 0 && !dx && !endSeen && mod(index) === rows.length - 1) { endSeen = true; count('link-ended'); showGetApp('end'); return false; }
     const vid = vidAtCell(dx, dy);
     if (!vid) { bounce(dx, dy); return false; }
     // Normally the neighbour is already loaded. After a very fast second swipe it may not be yet.
@@ -1837,6 +1861,7 @@
     if (SHARED && !SHARED.rows.length) return;   // a link with nothing in it that plays here
     started = true;
     $('#start').hidden = true;
+    count('link-started');
     log(`started in "${MODE_LABEL[MODE]}" mode`);
     activate('first tap');
   }
@@ -2679,11 +2704,12 @@
   if (mem.get('localStorage', 'webwalk.diag', '') === '1') document.body.classList.add('diag');
   const inApp = window.parent !== window;
   if (inApp && CHAT) { document.body.classList.add('in-app'); $('#dirBtn').hidden = false; }
-  if (SHARED) document.body.classList.add('in-app', 'shared');   // a link is shown the way the app shows a feed
+  if (SHARED) { document.body.classList.add('in-app', 'shared'); $('#dirBtn').hidden = false; }   // a link is shown the way the app shows a feed
 
   document.addEventListener('keydown', e => {
     if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'D' || e.key === 'd')) { e.preventDefault(); setDiag(!document.body.classList.contains('diag')); flash(document.body.classList.contains('diag') ? 'Diagnostics on' : 'Diagnostics off', 1200); return; }
     if (!$('#getApp').hidden) { if (e.key === 'Escape') { e.preventDefault(); hideGetApp(); } return; }
+    if (!$('#grid').hidden) { if (e.key === 'Escape' || e.key === 'g' || e.key === 'G') { e.preventDefault(); hideGrid(); } return; }   // (Tab and Enter work on the tiles by themselves)
     if (/^(TEXTAREA|INPUT)$/.test(e.target.tagName) || !$('#sheet').hidden || away) return;
     const k = e.key;
     // Keys that belong to the window around this page are passed up to it.
@@ -2720,6 +2746,7 @@
     else if (CHAT && (k === 'y' || k === 'Y')) { e.preventDefault(); likeCurrent(); }
     else if (CHAT && (k === 's' || k === 'S')) { e.preventDefault(); saveCurrent(); }
     else if (CHAT && inApp && (k === 'g' || k === 'G')) { e.preventDefault(); askDirectory(); }
+    else if (SHARED && (k === 'g' || k === 'G')) { e.preventDefault(); showGrid(); }
     else if (CHAT && !LIB && (k === 'n' || k === 'N')) { e.preventDefault(); dislikeCurrent(); }
     else if (k === ' ' && e.target === document.body) { e.preventDefault(); started ? onTap() : start(); }
   });
@@ -2747,6 +2774,7 @@
     const lane = laneOf(index);
     let title = '', by = '';
     try { const d = u.ready && u.player.getVideoData(); if (d && d.video_id === vid) { title = d.title; by = d.author || ''; } } catch { /* not loaded yet */ }
+    if (SHARED && title) known.set(vid, title);   // a link carries no titles; what a player reports is kept for the grid
     $('#title').textContent = title || known.get(vid) || (SHARED ? '' : labelled(vid));   // TikTok's and Facebook's players give no title
     const facts = factsFor(vid, by);
     const line = $('#facts');
@@ -2799,7 +2827,7 @@
     if (immersive) toggleFullscreen();
     window.parent.postMessage({ type: 'feed-directory', id: cur() ? cur().vid : '' }, location.origin);
   }
-  $('#dirBtn').addEventListener('click', askDirectory);
+  $('#dirBtn').addEventListener('click', () => (SHARED ? showGrid() : askDirectory()));
   window.addEventListener('message', e => {
     if (e.origin !== location.origin || e.source !== window.parent || !e.data) return;
     if (e.data.type === 'feed-pause') {
@@ -2821,11 +2849,59 @@
     held = false;
     const to = rows.findIndex(r => r.main === e.data.id);
     if (to < 0 || !slots.length) { window.parent.postMessage({ type: 'feed-missing', id: e.data.id }, location.origin); return; }
+    jumpTo(to);
+  });
+  // Goes to the video at a place in the feed and plays it, whether or not anything has played yet.
+  function jumpTo(to) {
     if (!started) start();
     const step = to - mod(index);
     if (step) go(0, step, 'picked');
-    else if (unit().ready && unit().player.getPlayerState() !== 1) unit().player.playVideo();
-  });
+    else { try { if (unit().ready && unit().player.getPlayerState() !== 1) unit().player.playVideo(); } catch { /* no player yet */ } }
+  }
+
+  // ---------- a link's videos at a glance ----------
+  //
+  // A link holds only the numbers of its videos. A YouTube video's picture is made from its number;
+  // a TikTok video has none that can be, so its tile shows TikTok's mark. A title is shown once the
+  // video has been played here, which is when its player reports one. While the grid is up the video
+  // behind it is paused, the way it is behind the app window's directory.
+  function showGrid() {
+    if (!SHARED || !rows.length || !slots.length || !$('#getApp').hidden || !$('#grid').hidden) return;
+    if (immersive) toggleFullscreen();
+    const now = started ? mod(index) : -1;
+    $('#gridTitle').textContent = SHARED.title;
+    $('#gridItems').replaceChildren(...rows.map((row, i) => {
+      const tile = Object.assign(document.createElement('button'), { type: 'button', className: i === now ? 'gtile now' : 'gtile' });
+      const pic = Object.assign(document.createElement('span'), { className: 'pic' });
+      if (isTikTok(row.main)) pic.appendChild(UI.icon('tiktok'));
+      else pic.appendChild(Object.assign(document.createElement('img'), { src: thumb(row.main), alt: '', loading: 'lazy', referrerPolicy: 'no-referrer' }));
+      pic.appendChild(Object.assign(document.createElement('span'), { className: 'num', textContent: String(i + 1) }));
+      const name = known.get(row.main) || (isTikTok(row.main) ? 'A TikTok video' : '');
+      tile.append(pic, Object.assign(document.createElement('span'), { className: 'name', textContent: name }));
+      tile.setAttribute('aria-label', `Video ${i + 1}${name ? `: ${name}` : ''}`);
+      tile.addEventListener('click', () => { closeGrid(); count('grid-picked'); jumpTo(i); });
+      return tile;
+    }));
+    if (started) pauseForPanel(); else away = true;
+    $('#grid').hidden = false;
+    const at = $('#gridItems .now') || $('#gridItems .gtile');
+    if (at) { at.scrollIntoView({ block: 'center' }); at.focus({ preventScroll: true }); }
+    count('grid-opened');
+    log('the link\'s videos at a glance');
+  }
+  function closeGrid() {
+    $('#grid').hidden = true;
+    away = false;
+    held = false;
+  }
+  // Back to where the viewer was: the video plays on, if one had been started.
+  function hideGrid() {
+    if ($('#grid').hidden) return;
+    closeGrid();
+    const u = unit();
+    try { if (started && u.ready && u.player.getPlayerState() !== 1) u.player.playVideo(); } catch { /* no player yet */ }
+  }
+  $('#gridClose').addEventListener('click', hideGrid);
 
   // ---------- a feed from a link: opening it in the app, and what to say when there is no app ----------
   //
@@ -2854,9 +2930,8 @@
   function showGetApp(why) {
     const [title, text] = GET_APP_SAYS[why];
     $('#getAppTitle').textContent = title;
-    $('#getAppText').textContent = `${text} ${GET_APP ? 'It is a desktop app for Windows and Mac.' : 'It is a desktop app for Windows and Mac, in private testing for now.'}`;
+    $('#getAppText').textContent = `${text} It is a desktop app for Windows and Mac.`;
     $('#getAppOpen').hidden = PHONE || why === 'missing';
-    $('#getAppGet').hidden = !GET_APP;
     $('#getAppClose').hidden = why === 'empty';
     if (immersive) toggleFullscreen();
     pauseForPanel();
@@ -2890,23 +2965,31 @@
       } else location.href = to;
     });
     launch(address);
+    count('app-asked');
     log('asked the app to open this feed');
     setTimeout(() => {
       window.removeEventListener('blur', gone);
       document.removeEventListener('visibilitychange', gone);
-      if (left) { $('#getApp').hidden = true; return; }   // it went to the app: this page stays paused behind it
-      if (document.hasFocus()) showGetApp('missing');
+      if (left) { count('app-opened'); $('#getApp').hidden = true; return; }   // it went to the app: this page stays paused behind it
+      if (document.hasFocus()) { count('app-missing'); showGetApp('missing'); }
     }, 2200);
+  }
+  // The page about getting Webwalk opens beside this one, so the feed stays where it was.
+  // (A check puts its own function in place of this one, so that nothing opens outside the test copy.)
+  function getApp() {
+    count('get-pressed');
+    const leave = (window.autoplayTest && window.autoplayTest.leave) || (to => window.open(to, '_blank', 'noopener'));
+    leave(GET_APP);
   }
   $('#appBtn').addEventListener('click', openInApp);
   $('#startApp').addEventListener('click', openInApp);
   $('#getAppOpen').addEventListener('click', openInApp);
   $('#getAppClose').addEventListener('click', hideGetApp);
   $('#getAppCopy').addEventListener('click', async () => { flash(await copyText(location.href) ? 'Link copied. Paste it into a new chat in Webwalk.' : 'The link could not be copied', 2200); });
-  $('#getAppGet').addEventListener('click', () => { if (/^https:\/\//.test(GET_APP)) window.open(GET_APP, '_blank', 'noopener'); });
+  $('#getAppGet').addEventListener('click', getApp);
   // Coming back to this page after the app was opened from it: the video stays paused until the viewer
   // starts it, since they may be watching in the app now.
-  window.addEventListener('focus', () => { if (SHARED && away && $('#getApp').hidden) { away = false; held = false; } });
+  window.addEventListener('focus', () => { if (SHARED && away && $('#getApp').hidden && $('#grid').hidden) { away = false; held = false; } });
 
   // ---------- like and dislike (chat feeds only) ----------
 
@@ -3169,12 +3252,14 @@
       }
     }
     if (SHARED) {
-      // The feed is in the link itself; nothing is fetched and nothing is reported.
+      // The feed is in the link itself; nothing is fetched, and nothing of the feed is reported.
       $('#modePill').textContent += ' · link';
+      count(SHARED.rows.length ? 'link-opened' : 'link-empty', { from: true });
       document.title = `${SHARED.title} · Webwalk`;
       $('#start h1').textContent = SHARED.title;
       $('#appBtn').hidden = PHONE;
       $('#startApp').hidden = PHONE;
+      $('#startWho').hidden = false;
       if (takeChatFeed({ rows: SHARED.rows, meta: {} }, true)) {
         $('#startMode').textContent = `A Webwalk feed · ${rows.length} video${rows.length === 1 ? '' : 's'}`;
         $('#startMode').hidden = false;
