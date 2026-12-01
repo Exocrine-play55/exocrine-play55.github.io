@@ -254,7 +254,21 @@
   #getApp .card { max-width: 440px; text-align: center; }
   #getApp h1 { font: 600 22px/1.2 var(--display); margin: 0 0 10px; }
   #getApp p { margin: 0 0 18px; }
-  #getApp .acts { display: flex; justify-content: center; gap: 12px; }
+  #getApp .acts { display: flex; justify-content: center; align-items: center; gap: 12px; flex-wrap: wrap; }
+  /* The way from a link's page into the app. It is the one button here that carries words: somebody
+     who has never seen Webwalk has no reason to hover over an icon to find out what it does. */
+  .named {
+    appearance: none; display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 18px 0 14px; border-radius: 999px;
+    border: 1px solid var(--lime); background: rgba(0, 0, 0, .4); color: var(--lime); font: 600 15px/1 var(--display); cursor: pointer;
+    transition: box-shadow .15s, background .15s;
+  }
+  .named:hover, .named:focus-visible { background: rgba(200, 255, 46, .12); box-shadow: 0 0 18px rgba(200, 255, 46, .35); outline: none; }
+  .named[hidden] { display: none; }
+  .named span { display: inline-flex; }
+  .named svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  #start .named { margin: 2px 0 16px; }
+  /* On the player the same way in is the first button of the column, in the app's colour. */
+  .ib.app { border-color: var(--lime); color: var(--lime); }
   #start .ib { margin: 8px 0 18px; }
   #start p { margin: 0 0 14px; }
   .dim { color: var(--dim); }
@@ -335,6 +349,7 @@
 </div>
 
 <div id="side" class="chrome">
+  <button class="ib app" id="appBtn" data-icon="webwalk" aria-label="Open this feed in Webwalk" data-tip="Open this feed in Webwalk, where it keeps growing" data-tip-side="left" hidden></button>
   <button class="ib" id="playBtn" aria-label="Play or pause" data-tip="Play or pause" data-key="Space" data-tip-side="left"><span class="ico-pause" data-icon="pause"></span><span class="ico-play" data-icon="play"></span></button>
   <div class="pop vol" id="vol">
     <button class="ib" id="muteBtn" aria-label="Mute" aria-pressed="false" data-tip="Sound" data-key="M"><span class="ico-on" data-icon="sound"></span><span class="ico-muted" data-icon="muted"></span></button>
@@ -359,7 +374,6 @@
   <button class="ib" id="saveBtn" data-icon="bookmark" aria-pressed="false" aria-label="Save" data-tip="Save for later. It is kept in the Library and does not change this feed." data-key="S" data-tip-side="left" hidden></button>
   <button class="ib" id="likeBtn" data-icon="like" aria-pressed="false" aria-label="Like" data-tip="More like this" data-key="Y" data-tip-side="left" hidden></button>
   <button class="ib" id="dislikeBtn" data-icon="dislike" aria-label="Dislike: never show this again" data-tip="Less like this. It is never shown again." data-key="N" data-tip-side="left" hidden></button>
-  <button class="ib" id="appBtn" data-icon="window" aria-label="Open this feed in Webwalk" data-tip="Open this feed in Webwalk, where it keeps growing" data-tip-side="left" hidden></button>
 </div>
 
 <div id="start">
@@ -368,6 +382,7 @@
     <button class="ib go big" id="startBtn" data-icon="play" aria-label="Start playing" data-tip="Start playing" data-key="Space"></button>
     <p class="dim">Swipe or scroll up and down for the next video; J and K do the same. Click to pause, double-click for full screen.</p>
     <p class="dim" id="startMode" hidden></p>
+    <button class="named" id="startApp" type="button" hidden><span data-icon="webwalk"></span>Open in Webwalk</button>
     <p id="startWarn"></p>
   </div>
 </div>
@@ -379,7 +394,7 @@
     <p class="dim" id="getAppText"></p>
     <div class="acts">
       <button class="ib go" id="getAppGet" data-icon="external" aria-label="Get Webwalk" data-tip="Get Webwalk" data-tip-side="top" hidden></button>
-      <button class="ib" id="getAppOpen" data-icon="window" aria-label="Open this feed in Webwalk" data-tip="Open this feed in Webwalk" data-tip-side="top"></button>
+      <button class="named" id="getAppOpen" type="button"><span data-icon="webwalk"></span>Open in Webwalk</button>
       <button class="ib" id="getAppCopy" data-icon="link" aria-label="Copy this feed's link" data-tip="Copy this feed's link, to paste into a new chat in Webwalk" data-tip-side="top"></button>
       <button class="ib" id="getAppClose" data-icon="close" aria-label="Back to the videos" data-tip="Back to the videos" data-key="Esc" data-tip-side="top"></button>
     </div>
@@ -2732,7 +2747,7 @@
     const lane = laneOf(index);
     let title = '', by = '';
     try { const d = u.ready && u.player.getVideoData(); if (d && d.video_id === vid) { title = d.title; by = d.author || ''; } } catch { /* not loaded yet */ }
-    $('#title').textContent = title || known.get(vid) || labelled(vid);   // TikTok's and Facebook's players give no title
+    $('#title').textContent = title || known.get(vid) || (SHARED ? '' : labelled(vid));   // TikTok's and Facebook's players give no title
     const facts = factsFor(vid, by);
     const line = $('#facts');
     line.replaceChildren(UI.icon(facts.platform), Object.assign(document.createElement('span'), { textContent: facts.text }));
@@ -2884,6 +2899,7 @@
     }, 2200);
   }
   $('#appBtn').addEventListener('click', openInApp);
+  $('#startApp').addEventListener('click', openInApp);
   $('#getAppOpen').addEventListener('click', openInApp);
   $('#getAppClose').addEventListener('click', hideGetApp);
   $('#getAppCopy').addEventListener('click', async () => { flash(await copyText(location.href) ? 'Link copied. Paste it into a new chat in Webwalk.' : 'The link could not be copied', 2200); });
@@ -3158,6 +3174,7 @@
       document.title = `${SHARED.title} · Webwalk`;
       $('#start h1').textContent = SHARED.title;
       $('#appBtn').hidden = PHONE;
+      $('#startApp').hidden = PHONE;
       if (takeChatFeed({ rows: SHARED.rows, meta: {} }, true)) {
         $('#startMode').textContent = `A Webwalk feed · ${rows.length} video${rows.length === 1 ? '' : 's'}`;
         $('#startMode').hidden = false;

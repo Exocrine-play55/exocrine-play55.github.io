@@ -21,6 +21,7 @@ window.UI = (() => {
     refresh: 'M20 11a8 8 0 0 0-14.5-4M4 4v4h4M4 13a8 8 0 0 0 14.5 4M20 20v-4h-4',
     close: 'M6 6l12 12M18 6L6 18',
     window: 'M4 5h16v14H4zM4 9h16M14 13l3-3M17 13v-3h-3',
+    webwalk: 'M3 6c3 0 3 12 6 12s3-9 6-9 3 9 6 9',   // the app's own mark, as in its title bar
     play: '!M8 5v14l11-7z',
     pause: '!M7 5h4v14H7zM13 5h4v14h-4z',
     sound: '!M11 5L6 9H3v6h3l5 4z|M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13',
